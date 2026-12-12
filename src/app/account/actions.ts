@@ -1,3 +1,5 @@
+'use server';
+
 import { getAccountCallbackUrl, getRequestOrigin } from '@/lib/customer-account/origin';
 import { isCustomerAccountsConfigured } from '@/lib/customer-account/config';
 import {
