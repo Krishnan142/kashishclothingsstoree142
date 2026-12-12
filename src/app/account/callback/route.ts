@@ -1,12 +1,12 @@
-import { getCanonicalOrigin } from '@/lib/customer-account/config';
 import { exchangeAuthorizationCode } from '@/lib/customer-account/oauth';
+import { getAccountCallbackUrl, getRequestOrigin } from '@/lib/customer-account/origin';
 import {
-  OAUTH_REDIRECT_COOKIE,
   OAUTH_RETURN_COOKIE,
   OAUTH_STATE_COOKIE,
   OAUTH_VERIFIER_COOKIE,
   applyCustomerAccountSession,
   clearOAuthSessionCookies,
+  isSecureOrigin,
   safeReturnPath
 } from '@/lib/customer-account/session';
 import { updateCartBuyerIdentity } from '@/lib/shopify';
@@ -28,15 +28,13 @@ export async function GET(request: NextRequest) {
   const state = url.searchParams.get('state');
   const error = url.searchParams.get('error');
 
-  // Do not use `request.url` here: behind a tunnel the app sees
-  // `https://localhost:3000`, which would send the browser to a TLS port that
-  // isn't listening. The canonical origin is the registered callback origin.
-  const origin = getCanonicalOrigin(url.origin) || url.origin;
+  const origin = getRequestOrigin(request);
+  const redirectUri = getAccountCallbackUrl(request);
+  const secure = isSecureOrigin(origin);
 
   const cookieStore = cookies();
   const expectedState = cookieStore.get(OAUTH_STATE_COOKIE)?.value;
   const verifier = cookieStore.get(OAUTH_VERIFIER_COOKIE)?.value;
-  const redirectUri = cookieStore.get(OAUTH_REDIRECT_COOKIE)?.value;
   const returnTo = safeReturnPath(cookieStore.get(OAUTH_RETURN_COOKIE)?.value);
 
   if (error) {
@@ -51,21 +49,20 @@ export async function GET(request: NextRequest) {
     return response;
   }
 
-  if (!verifier || !redirectUri) {
+  if (!verifier) {
     const response = loginError(origin, 'sign-in-failed');
     clearOAuthSessionCookies(response.cookies);
     return response;
   }
 
   try {
+    // Use the same origin-derived redirect_uri as /authorize to avoid drift.
     const tokens = await exchangeAuthorizationCode({ code, verifier, redirectUri });
 
     const response = NextResponse.redirect(new URL(returnTo, origin));
-    applyCustomerAccountSession(response.cookies, tokens);
+    applyCustomerAccountSession(response.cookies, tokens, { secure });
     clearOAuthSessionCookies(response.cookies);
 
-    // Link the cart so the checkout (and resulting order) is attached to this
-    // customer. Checkout can still match a guest order by email if this fails.
     const cartId = request.cookies.get('cartId')?.value;
 
     if (cartId) {

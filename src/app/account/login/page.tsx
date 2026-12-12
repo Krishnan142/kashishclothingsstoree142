@@ -1,14 +1,10 @@
-import {
-  getCanonicalOrigin,
-  getRedirectUri,
-  getRequestOrigin,
-  isCustomerAccountsConfigured
-} from '@/lib/customer-account/config';
+import { isCustomerAccountsConfigured } from '@/lib/customer-account/config';
+import { getAccountCallbackUrl, getRequestOriginFromHeaders } from '@/lib/customer-account/origin';
 import { safeReturnPath } from '@/lib/customer-account/session';
 import { FormField, SubmitButton } from '@/components/account/form';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
 
 import { startLoginAction } from '../actions';
 
@@ -39,32 +35,11 @@ export default function LoginPage({
   searchParams?: { [key: string]: string | string[] | undefined };
 }) {
   const configured = isCustomerAccountsConfigured();
-  const origin = getRequestOrigin();
-  const canonicalOrigin = getCanonicalOrigin(origin);
+  const origin = getRequestOriginFromHeaders(headers());
   const returnTo = safeReturnPath(first(searchParams?.next));
   const errorCode = first(searchParams?.error);
   const noticeCode = first(searchParams?.notice);
-
-  // Keep the whole OAuth round-trip on one host. If this page is opened on
-  // localhost while the registered callback lives on a tunnel/public domain,
-  // Shopify would send the customer back to the tunnel without the state cookie
-  // written here, which surfaces as "Sign-in was interrupted".
-  if (configured && origin && canonicalOrigin && canonicalOrigin !== origin) {
-    const target = new URL('/account/login', canonicalOrigin);
-    target.searchParams.set('next', returnTo);
-
-    if (errorCode) {
-      target.searchParams.set('error', errorCode);
-    }
-
-    if (noticeCode) {
-      target.searchParams.set('notice', noticeCode);
-    }
-
-    redirect(target.toString());
-  }
-
-  const callbackUrl = getRedirectUri(origin);
+  const callbackUrl = origin ? getAccountCallbackUrl({ headers: headers(), nextUrl: { origin } }) : 'https://your-domain/account/callback';
   const error = errorCode ? errorMessages[errorCode] || errorMessages['sign-in-failed'] : undefined;
   const notice = noticeCode ? noticeMessages[noticeCode] : undefined;
 
@@ -105,7 +80,7 @@ export default function LoginPage({
               autoComplete="email"
               required={false}
               placeholder="you@example.com"
-              hint="Optional — we'll pre-fill it on Shopify's secure sign-in page."
+              hint="Optional — we&apos;ll pre-fill it on Shopify&apos;s secure sign-in page."
             />
 
             <SubmitButton>Continue with email</SubmitButton>
@@ -129,18 +104,15 @@ export default function LoginPage({
               <div className="mt-2 rounded-[8px] border border-dashed border-purple/70 bg-lightPurple/20 p-4 text-left text-xs leading-relaxed text-darkPurple">
                 <p className="mb-2 font-semibold">Store owner setup</p>
                 <p>
-                  Add <code className="font-mono">SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_ID</code> to your
-                  environment from Shopify Admin → Sales channels → Headless → Customer Account
-                  API.
+                  Add <code className="font-mono">SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_ID</code> and{' '}
+                  <code className="font-mono">SHOPIFY_SHOP_ID</code> (or{' '}
+                  <code className="font-mono">SHOPIFY_STORE_DOMAIN</code>) to your environment.
                 </p>
-                <p className="mt-2">Register this callback URL exactly:</p>
+                <p className="mt-2">Register this callback URL exactly in Shopify:</p>
                 <code className="mt-1 block break-all rounded bg-white px-2 py-1 font-mono">
                   {callbackUrl}
                 </code>
-                <p className="mt-2">
-                  Place the client ID and callback URL in{' '}
-                  <code className="font-mono">.env.local</code>, then restart the app.
-                </p>
+                <p className="mt-2">In Vercel, set env vars and redeploy. No callback URL env var is required.</p>
               </div>
             ) : null}
           </div>

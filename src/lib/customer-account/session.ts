@@ -17,18 +17,26 @@ export const OAUTH_RETURN_COOKIE = 'ca_oauth_return';
 
 const SESSION_MAX_AGE = 60 * 60 * 24 * 30;
 
-const baseCookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax' as const,
-  path: '/'
-};
+export function isSecureOrigin(origin: string): boolean {
+  return origin.startsWith('https://');
+}
 
-export const oauthCookieOptions = {
-  ...baseCookieOptions,
-  // Allow time to receive and enter the emailed one-time code.
-  maxAge: 60 * 60
-};
+function baseCookieOptions(secure: boolean) {
+  return {
+    httpOnly: true,
+    secure,
+    sameSite: 'lax' as const,
+    path: '/'
+  };
+}
+
+export function oauthCookieOptions(secure: boolean) {
+  return {
+    ...baseCookieOptions(secure),
+    // Allow time to receive and enter the emailed one-time code.
+    maxAge: 60 * 60
+  };
+}
 
 export type CustomerAccountSession = {
   accessToken: string;
@@ -70,38 +78,44 @@ type CookieSetter = {
 
 export function applyCustomerAccountSession(
   cookieStore: CookieSetter,
-  tokens: CustomerAccountTokenResponse
+  tokens: CustomerAccountTokenResponse,
+  options: { secure: boolean }
 ): void {
+  const cookieBase = baseCookieOptions(options.secure);
+
   cookieStore.set(CUSTOMER_ACCOUNT_ACCESS_COOKIE, tokens.access_token, {
-    ...baseCookieOptions,
+    ...cookieBase,
     maxAge: SESSION_MAX_AGE
   });
   cookieStore.set(
     CUSTOMER_ACCOUNT_EXPIRES_COOKIE,
     String(Date.now() + tokens.expires_in * 1000),
     {
-      ...baseCookieOptions,
+      ...cookieBase,
       maxAge: SESSION_MAX_AGE
     }
   );
 
   if (tokens.refresh_token) {
     cookieStore.set(CUSTOMER_ACCOUNT_REFRESH_COOKIE, tokens.refresh_token, {
-      ...baseCookieOptions,
+      ...cookieBase,
       maxAge: SESSION_MAX_AGE
     });
   }
 
   if (tokens.id_token) {
     cookieStore.set(CUSTOMER_ACCOUNT_ID_TOKEN_COOKIE, tokens.id_token, {
-      ...baseCookieOptions,
+      ...cookieBase,
       maxAge: SESSION_MAX_AGE
     });
   }
 }
 
-export function setCustomerAccountSession(tokens: CustomerAccountTokenResponse): void {
-  applyCustomerAccountSession(cookies(), tokens);
+export function setCustomerAccountSession(
+  tokens: CustomerAccountTokenResponse,
+  options: { secure: boolean }
+): void {
+  applyCustomerAccountSession(cookies(), tokens, options);
 }
 
 export function clearCustomerAccountSessionCookies(cookieStore: CookieSetter): void {
@@ -155,7 +169,9 @@ export function requireCustomerAccountAccessToken(nextPath: string): string {
  * Cart actions may run long after the last account page load. Refresh lazily
  * when possible so the checkout is still attached to the customer.
  */
-export async function getFreshCustomerAccountAccessToken(): Promise<string | undefined> {
+export async function getFreshCustomerAccountAccessToken(options?: {
+  secure?: boolean;
+}): Promise<string | undefined> {
   const session = getCustomerAccountSession();
 
   if (!session) {
@@ -172,7 +188,11 @@ export async function getFreshCustomerAccountAccessToken(): Promise<string | und
 
   try {
     const tokens = await refreshCustomerAccountToken(session.refreshToken);
-    setCustomerAccountSession(tokens);
+    // When refreshing from a server action/component we may not know origin;
+    // default to secure in production-like HTTPS contexts is handled by caller.
+    // If unknown, prefer secure=true to avoid leaking tokens over http in prod.
+    const secure = options?.secure ?? process.env.NODE_ENV === 'production';
+    setCustomerAccountSession(tokens, { secure });
     return tokens.access_token;
   } catch {
     return undefined;

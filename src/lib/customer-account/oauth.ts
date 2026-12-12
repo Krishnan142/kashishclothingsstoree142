@@ -2,10 +2,9 @@ import {
   CUSTOMER_ACCOUNT_SCOPE,
   CUSTOMER_ACCOUNT_USER_AGENT,
   getCustomerAccountClientId,
-  getCustomerAccountEndpoints,
-  getPostLogoutRedirectUri,
-  getRedirectUri
+  getCustomerAccountEndpoints
 } from './config';
+import { getPostLogoutRedirectUrl } from './origin';
 import { createCodeChallenge, createCodeVerifier, createOAuthState } from './pkce';
 
 export type CustomerAccountTokenResponse = {
@@ -68,10 +67,10 @@ export type AuthorizeRequest = {
 };
 
 export async function buildAuthorizeUrl({
-  origin,
+  redirectUri,
   loginHint
 }: {
-  origin: string;
+  redirectUri: string;
   loginHint?: string;
 }): Promise<AuthorizeRequest> {
   const clientId = getCustomerAccountClientId();
@@ -81,7 +80,6 @@ export async function buildAuthorizeUrl({
   }
 
   const { authorizationEndpoint } = await getCustomerAccountEndpoints();
-  const redirectUri = getRedirectUri(origin);
   const verifier = createCodeVerifier();
   const state = createOAuthState();
 
@@ -159,8 +157,7 @@ export async function revokeCustomerAccountToken(token: string): Promise<void> {
 
 /**
  * Shopify's logout endpoint ends the customer's Shopify session too. It only
- * redirects back to a URL registered as the client's Logout URL, so the app
- * opts in once the merchant has configured one.
+ * redirects back to a URL registered as the client's Logout URL.
  */
 export async function buildLogoutUrl({
   idToken,
@@ -177,7 +174,7 @@ export async function buildLogoutUrl({
 
   const url = new URL(endSessionEndpoint);
   url.searchParams.set('id_token_hint', idToken);
-  url.searchParams.set('post_logout_redirect_uri', getPostLogoutRedirectUri(origin));
+  url.searchParams.set('post_logout_redirect_uri', getPostLogoutRedirectUrl(origin));
 
   return url.toString();
 }

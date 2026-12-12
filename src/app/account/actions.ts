@@ -1,35 +1,35 @@
-'use server';
-
-import {
-  getCanonicalOrigin,
-  getRequestOrigin,
-  isCustomerAccountsConfigured
-} from '@/lib/customer-account/config';
+import { getAccountCallbackUrl, getRequestOrigin } from '@/lib/customer-account/origin';
+import { isCustomerAccountsConfigured } from '@/lib/customer-account/config';
 import {
   buildAuthorizeUrl,
   buildLogoutUrl,
   revokeCustomerAccountToken
 } from '@/lib/customer-account/oauth';
 import {
-  OAUTH_REDIRECT_COOKIE,
   OAUTH_RETURN_COOKIE,
   OAUTH_STATE_COOKIE,
   OAUTH_VERIFIER_COOKIE,
   clearCustomerAccountSession,
   getCustomerAccountSession,
+  isSecureOrigin,
   oauthCookieOptions,
   safeReturnPath
 } from '@/lib/customer-account/session';
 import { clearCartBuyerIdentity } from '@/lib/shopify';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+
+function requestFromHeaders() {
+  const h = headers();
+  return {
+    headers: h,
+    nextUrl: { origin: '' }
+  } as any;
+}
 
 /**
  * Send the customer to Shopify's hosted, passwordless sign-in. Shopify emails a
  * one-time code and redirects back to /account/callback with an auth code.
- *
- * Errors redirect back to the login page instead of being returned as form
- * state, which keeps this usable as a plain (no-JavaScript) form action.
  */
 export async function startLoginAction(formData: FormData): Promise<void> {
   const returnTo = safeReturnPath(String(formData.get('next') || '/account'));
@@ -38,18 +38,10 @@ export async function startLoginAction(formData: FormData): Promise<void> {
     redirect(`/account/login?error=config&next=${encodeURIComponent(returnTo)}`);
   }
 
-  // Shopify returns to the registered callback host, so the OAuth cookies must
-  // be written there. If the form was submitted from another host (typically
-  // localhost while a tunnel callback is registered), restart the flow on the
-  // canonical host so the state cookie and the callback share an origin.
-  const origin = getRequestOrigin();
-  const canonicalOrigin = getCanonicalOrigin(origin);
-
-  if (origin && canonicalOrigin && canonicalOrigin !== origin) {
-    const loginUrl = new URL('/account/login', canonicalOrigin);
-    loginUrl.searchParams.set('next', returnTo);
-    redirect(loginUrl.toString());
-  }
+  const request = requestFromHeaders();
+  const origin = getRequestOrigin(request);
+  const redirectUri = getAccountCallbackUrl(request);
+  const secure = isSecureOrigin(origin);
 
   const email = String(formData.get('email') || '')
     .trim()
@@ -59,7 +51,7 @@ export async function startLoginAction(formData: FormData): Promise<void> {
 
   try {
     authorize = await buildAuthorizeUrl({
-      origin: canonicalOrigin,
+      redirectUri,
       loginHint: email || undefined
     });
   } catch (error) {
@@ -68,10 +60,10 @@ export async function startLoginAction(formData: FormData): Promise<void> {
   }
 
   const cookieStore = cookies();
-  cookieStore.set(OAUTH_STATE_COOKIE, authorize.state, oauthCookieOptions);
-  cookieStore.set(OAUTH_VERIFIER_COOKIE, authorize.verifier, oauthCookieOptions);
-  cookieStore.set(OAUTH_REDIRECT_COOKIE, authorize.redirectUri, oauthCookieOptions);
-  cookieStore.set(OAUTH_RETURN_COOKIE, returnTo, oauthCookieOptions);
+  const cookieOpts = oauthCookieOptions(secure);
+  cookieStore.set(OAUTH_STATE_COOKIE, authorize.state, cookieOpts);
+  cookieStore.set(OAUTH_VERIFIER_COOKIE, authorize.verifier, cookieOpts);
+  cookieStore.set(OAUTH_RETURN_COOKIE, returnTo, cookieOpts);
 
   redirect(authorize.url);
 }
@@ -83,23 +75,18 @@ export async function logoutAction(): Promise<void> {
 
   if (cartId) {
     try {
-      // Don't leave the cart linked to this customer after they sign out.
       await clearCartBuyerIdentity(cartId);
     } catch {
       // Not critical.
     }
   }
 
-  // Only call Shopify's logout endpoint when a Logout URL is registered for
-  // this client. Otherwise Shopify would reject the redirect.
   let logoutUrl: string | undefined;
-  const endShopifySession = Boolean(
-    process.env.SHOPIFY_CUSTOMER_ACCOUNT_POST_LOGOUT_REDIRECT_URI?.trim()
-  );
 
-  if (endShopifySession && session?.idToken) {
+  if (session?.idToken) {
     try {
-      logoutUrl = await buildLogoutUrl({ idToken: session.idToken, origin: getRequestOrigin() });
+      const origin = getRequestOrigin(requestFromHeaders());
+      logoutUrl = await buildLogoutUrl({ idToken: session.idToken, origin });
     } catch {
       // Fall back to clearing the local session only.
     }

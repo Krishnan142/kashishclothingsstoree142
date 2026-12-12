@@ -1,9 +1,10 @@
-import { getCanonicalOrigin } from '@/lib/customer-account/config';
+import { getRequestOrigin } from '@/lib/customer-account/origin';
 import { refreshCustomerAccountToken } from '@/lib/customer-account/oauth';
 import {
   applyCustomerAccountSession,
   clearCustomerAccountSessionCookies,
   getCustomerAccountSession,
+  isSecureOrigin,
   safeReturnPath
 } from '@/lib/customer-account/session';
 import { NextRequest, NextResponse } from 'next/server';
@@ -16,10 +17,8 @@ export async function GET(request: NextRequest) {
   const next = safeReturnPath(url.searchParams.get('next'));
   const session = getCustomerAccountSession();
 
-  // Behind a tunnel `request.url` is `https://localhost:3000`, which would send
-  // the browser to a TLS port the dev server isn't listening on. Use the
-  // canonical public origin instead.
-  const origin = getCanonicalOrigin(url.origin) || url.origin;
+  const origin = getRequestOrigin(request);
+  const secure = isSecureOrigin(origin);
 
   if (!session?.refreshToken) {
     const loginUrl = new URL('/account/login', origin);
@@ -33,7 +32,7 @@ export async function GET(request: NextRequest) {
     const tokens = await refreshCustomerAccountToken(session.refreshToken);
 
     const response = NextResponse.redirect(new URL(next, origin));
-    applyCustomerAccountSession(response.cookies, tokens);
+    applyCustomerAccountSession(response.cookies, tokens, { secure });
     return response;
   } catch (err) {
     console.error('Customer account token refresh failed', err);
