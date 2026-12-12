@@ -17,7 +17,7 @@ import {
   getOrderPathId,
   getPaymentStatus
 } from '@/lib/orders';
-import { logoutAction } from './actions';
+import LogoutButton from './logout-button';
 
 export const metadata: Metadata = {
   title: 'My Account'
@@ -58,14 +58,7 @@ export default async function AccountPage() {
           </h1>
           {email ? <p className="mt-1 text-darkPurple">{email}</p> : null}
         </div>
-        <form action={logoutAction}>
-          <button
-            type="submit"
-            className="rounded-[8px] border border-purple px-6 py-3 text-sm font-semibold text-darkPurple transition-colors hover:bg-purple hover:text-white"
-          >
-            Sign out
-          </button>
-        </form>
+        <LogoutButton />
       </div>
 
       <div className="mt-10">

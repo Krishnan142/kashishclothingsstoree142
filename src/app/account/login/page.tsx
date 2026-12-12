@@ -1,12 +1,11 @@
 import { isCustomerAccountsConfigured } from '@/lib/customer-account/config';
 import { getAccountCallbackUrl, getRequestOriginFromHeaders } from '@/lib/customer-account/origin';
 import { safeReturnPath } from '@/lib/customer-account/session';
-import { FormField, SubmitButton } from '@/components/account/form';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 
-import { startLoginAction } from '../actions';
+import LoginForm from './login-form';
 
 export const metadata: Metadata = {
   title: 'Sign In'
@@ -49,7 +48,7 @@ export default function LoginPage({
         Sign in
       </h1>
       <p className="mt-3 text-center text-darkPurple">
-        Continue to Shopify&apos;s secure sign-in. We&apos;ll email you a one-time code — no
+        Continue to Shopify&apos;s secure sign-in. We&apos;ll email you a one-time code - no
         password needed.
       </p>
 
@@ -70,26 +69,7 @@ export default function LoginPage({
 
       <div className="mt-8 rounded-[12px] border border-purple/60 bg-white p-6 shadow-sm md:p-8">
         {configured ? (
-          <form action={startLoginAction} className="flex flex-col gap-5">
-            <input type="hidden" name="next" value={returnTo} />
-
-            <FormField
-              name="email"
-              label="Email"
-              type="email"
-              autoComplete="email"
-              required={false}
-              placeholder="you@example.com"
-              hint="Optional — we&apos;ll pre-fill it on Shopify&apos;s secure sign-in page."
-            />
-
-            <SubmitButton>Continue with email</SubmitButton>
-
-            <p className="text-center text-xs leading-relaxed text-darkPurple/70">
-              You&apos;ll be redirected to Shopify to verify your email with a one-time code. We
-              never see or store a password.
-            </p>
-          </form>
+          <LoginForm returnTo={returnTo} />
         ) : (
           <div className="flex flex-col gap-4 text-center">
             <p className="font-lora text-xl font-bold text-darkPurple">
@@ -120,7 +100,7 @@ export default function LoginPage({
       </div>
 
       <p className="mt-6 text-center text-sm text-darkPurple">
-        No separate sign-up is needed — your account is created automatically the first time you
+        No separate sign-up is needed - your account is created automatically the first time you
         sign in.{' '}
         <Link href="/" className="font-semibold underline hover:text-purple">
           Keep shopping
