@@ -85,28 +85,20 @@ export default function MobileMenu({ menu }: { menu: Menu[] }) {
                         <Link href={item.path} onClick={closeMobileMenu} className="hover-line">
                           {item.title}
                         </Link>
-                        {item.items.length > 0 && (
-                          <ul className="ml-4 mt-2 flex w-full flex-col">
-                            {item.items.map((subItem) => (
-                              <li
-                                className="py-2 text-lg font-semibold text-darkPurple transition-colors"
-                                key={subItem.title}
-                              >
-                                <Link
-                                  href={subItem.path}
-                                  onClick={closeMobileMenu}
-                                  className="hover-line"
-                                >
-                                  {subItem.title}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
                       </li>
                     ))}
                   </ul>
                 ) : null}
+
+                <div className="mt-6 border-t border-purple pt-4">
+                  <Link
+                    href="/account"
+                    onClick={closeMobileMenu}
+                    className="hover-line text-lg font-semibold text-darkPurple"
+                  >
+                    My Account &amp; Orders
+                  </Link>
+                </div>
               </div>
             </Dialog.Panel>
           </Transition.Child>

@@ -3,11 +3,15 @@ import Marquee from 'react-fast-marquee';
 
 const Discounts = () => {
   return (
-    <div className="bg-veryDarkPurple px-[4px] py-[3px] font-medium text-white md:px-[8px] md:py-[6px] md:text-[18px]">
-      <Marquee autoFill={true}>
-        <div className="ml-[32px] flex items-center justify-center gap-[32px]">
-          <p>FREE SHIPPING on all orders above ¥20000</p>
-          <div className="aspect-square w-[8px] rounded-full bg-white" />
+    <div className="bg-veryDarkPurple px-[4px] py-[8px] text-sm font-medium tracking-wide text-white md:px-[8px] md:text-[15px]">
+      <Marquee autoFill={true} speed={38}>
+        <div className="ml-10 flex items-center justify-center gap-10">
+          <p>Free shipping on eligible orders</p>
+          <span className="inline-block h-1 w-1 rounded-full bg-white/70" />
+          <p>New styles added regularly</p>
+          <span className="inline-block h-1 w-1 rounded-full bg-white/70" />
+          <p>Secure checkout &amp; easy support</p>
+          <span className="inline-block h-1 w-1 rounded-full bg-white/70" />
         </div>
       </Marquee>
     </div>

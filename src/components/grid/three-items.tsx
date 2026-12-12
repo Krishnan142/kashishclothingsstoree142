@@ -1,5 +1,5 @@
 import { GridTileImage } from '@/components/grid/tile';
-import { getCollectionProducts } from '@/lib/shopify';
+import { getProducts } from '@/lib/shopify';
 import type { Product } from '@/lib/shopify/types';
 import Link from 'next/link';
 
@@ -38,10 +38,9 @@ function ThreeItemGridItem({
 }
 
 export async function ThreeItemGrid() {
-  // Collections that start with `hidden-*` are hidden from the search page.
-  const homepageItems = await getCollectionProducts({
-    collection: 'hidden-homepage-featured-items'
-  });
+  // Use the most recent products instead of relying on a hardcoded collection
+  // handle that may not exist in the store.
+  const homepageItems = await getProducts({ first: 3 });
 
   if (!homepageItems[0] || !homepageItems[1] || !homepageItems[2]) return null;
 

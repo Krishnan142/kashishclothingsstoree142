@@ -5,8 +5,14 @@ import dynamic from 'next/dynamic';
 import Loading from '@/components/common/Loading';
 const loading = () => <Loading />;
 
+// shopify
+import { getCollections } from '@/lib/shopify';
+
 // components
 import HomeVideo from '@/components/sections/HomeVideo';
+import TrustBar from '@/components/sections/TrustBar';
+import CategorySpotlight from '@/components/sections/CategorySpotlight';
+import StylePromise from '@/components/sections/StylePromise';
 const Discounts = dynamic(() => import('@/components/sections/Discounts'), {
   loading
 });
@@ -26,18 +32,18 @@ const AboutUs = dynamic(() => import('@/components/sections/AboutUs'), {
 export const runtime = 'edge';
 
 export const metadata = {
-  description: 'Clothing store e-commerce website by Rashid Shamloo',
-  keywords: ['rumusha', 'clothing', 'store', 'clothing store', 'e-commerce', 'rashid shamloo'],
+  description: 'Kashish - trendy kurtis and pants for everyday style.',
+  keywords: ['kashish', 'kurti', 'pants', 'clothing store', 'e-commerce', 'indian wear'],
   openGraph: {
     type: 'website',
-    locale: 'en_US',
+    locale: 'en_IN',
     url: '/',
-    title: 'Rumusha',
-    siteName: 'Rumusha',
-    description: 'Clothing store e-commerce website by Rashid Shamloo',
+    title: 'Kashish',
+    siteName: 'Kashish',
+    description: 'Kashish - trendy kurtis and pants for everyday style.',
     images: {
       url: '/images/screenshots/home.webp',
-      alt: 'Rumusha by Rashid Shamloo',
+      alt: 'Kashish clothing store',
       width: 1200,
       height: 660,
       type: 'image/webp',
@@ -47,11 +53,26 @@ export const metadata = {
 };
 
 export default async function HomePage() {
+  // Only offer collections that actually exist in the store, so the Best
+  // Sellers tabs never point at a missing handle (e.g. a deleted collection).
+  // `frontpage` is Shopify's theme-level "Home page" collection, not a category.
+  const collections = (await getCollections())
+    .filter(
+      (collection) =>
+        collection.handle &&
+        collection.handle !== 'frontpage' &&
+        !collection.handle.startsWith('hidden')
+    )
+    .map((collection) => ({ handle: collection.handle, title: collection.title, path: collection.path }));
+
   return (
     <>
       <HomeVideo />
+      <TrustBar />
+      <CategorySpotlight collections={collections} />
       <Discounts />
-      <BestSellers />
+      <BestSellers collections={collections} />
+      <StylePromise />
       <Promotions />
       <NewArrivals />
       <AboutUs />

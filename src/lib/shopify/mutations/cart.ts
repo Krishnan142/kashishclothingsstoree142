@@ -6,14 +6,33 @@ export const addToCartMutation = /* GraphQL */ `
       cart {
         ...cart
       }
+      warnings {
+        code
+        message
+      }
     }
   }
   ${cartFragment}
 `;
 
 export const createCartMutation = /* GraphQL */ `
-  mutation createCart($lineItems: [CartLineInput!]) {
-    cartCreate(input: { lines: $lineItems }) {
+  mutation createCart($lineItems: [CartLineInput!], $buyerIdentity: CartBuyerIdentityInput) {
+    cartCreate(input: { lines: $lineItems, buyerIdentity: $buyerIdentity }) {
+      cart {
+        ...cart
+      }
+      warnings {
+        code
+        message
+      }
+    }
+  }
+  ${cartFragment}
+`;
+
+export const updateCartBuyerIdentityMutation = /* GraphQL */ `
+  mutation updateCartBuyerIdentity($cartId: ID!, $buyerIdentity: CartBuyerIdentityInput!) {
+    cartBuyerIdentityUpdate(cartId: $cartId, buyerIdentity: $buyerIdentity) {
       cart {
         ...cart
       }

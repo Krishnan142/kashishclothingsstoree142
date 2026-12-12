@@ -22,12 +22,11 @@ import { getProducts } from './getProducts';
 
 // types
 import { Product } from '@/lib/shopify/types';
-import { Collection } from '.';
 
 // components
 import ProductCard from '../../product/ProductCard';
 
-const Slider = ({ collection }: { collection: Collection }) => {
+const Slider = ({ collection }: { collection: string }) => {
   const isSm = useMediaQuery({ query: '(min-width: 480px)' });
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -37,7 +36,7 @@ const Slider = ({ collection }: { collection: Collection }) => {
   const [isEnd, setIsEnd] = useState(false);
   const swiper = useRef<SwiperClass | null>(null);
 
-  const updateProducts = useCallback(async (collection: Collection) => {
+  const updateProducts = useCallback(async (collection: string) => {
     try {
       setProducts(await getProducts(collection));
     } catch (e) {

@@ -1,10 +1,12 @@
-import { getCollection, getCollectionProducts } from '@/lib/shopify';
+import { getCollection, getCollectionProducts, getCollections } from '@/lib/shopify';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import Grid from '@/components/grid';
 import ProductGridItems from '@/components/layout/product-grid-items';
-import { defaultSort, sorting } from '@/lib/constants';
+import CollectionTabs from '@/components/layout/search/collection-tabs';
+import FilterList from '@/components/layout/search/filter';
+import { defaultSort, priceSorting, sorting } from '@/lib/constants';
 
 export const runtime = 'edge';
 
@@ -31,24 +33,42 @@ export default async function CategoryPage({
   params: { collection: string };
   searchParams?: { [key: string]: string | string[] | undefined };
 }) {
-  const { sort } = searchParams as { [key: string]: string };
+  const { sort } = (searchParams || {}) as { [key: string]: string };
   const { sortKey, reverse } = sorting.find((item) => item.slug === sort) || defaultSort;
-  const products = await getCollectionProducts({ collection: params.collection, sortKey, reverse });
+  const [products, collections] = await Promise.all([
+    getCollectionProducts({ collection: params.collection, sortKey, reverse }),
+    getCollections()
+  ]);
+
+  const categoryTabs = collections
+    .filter((collection) => collection.handle && collection.handle !== 'frontpage')
+    .map((collection) => ({
+      handle: collection.handle,
+      title: collection.title,
+      path: collection.path
+    }));
 
   return (
-    <section>
-      {products.length === 0 ? (
-        <p className="py-3 text-lg">{`No products found in this collection`}</p>
-      ) : (
-        <div className="flex flex-col items-center justify-center gap-[48px]">
-          <h2 className="font-lora text-3xl font-bold capitalize text-darkPurple">
-            {params.collection.replace('-', ' ')}
-          </h2>
+    <section className="w-full">
+      <div className="mx-auto flex w-full max-w-[904px] flex-col items-center justify-center gap-8 px-4">
+        <h2 className="font-lora text-3xl font-bold capitalize text-darkPurple">
+          {params.collection.replace(/-/g, ' ')}
+        </h2>
+
+        <CollectionTabs collections={categoryTabs} activeHandle={params.collection} />
+
+        <div className="flex w-full items-center justify-end">
+          <FilterList list={priceSorting} title="Sort by price" />
+        </div>
+
+        {products.length === 0 ? (
+          <p className="py-6 text-lg text-darkPurple/80">No products found in this collection</p>
+        ) : (
           <Grid className="grid-cols-1 items-start justify-center sm:grid-cols-2 lg:grid-cols-3">
             <ProductGridItems products={products} />
           </Grid>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }

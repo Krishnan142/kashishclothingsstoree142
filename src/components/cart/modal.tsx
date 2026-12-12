@@ -41,7 +41,7 @@ export default function CartModal({ cart }: { cart: Cart | undefined }) {
       <button
         aria-label="Open cart"
         onClick={openCart}
-        className="header-link ml-4 [&>*]:transition-all [&>*]:duration-300 hover:[&>*]:opacity-50"
+        className="inline-flex items-center justify-center text-darkPurple transition-colors duration-300 hover:text-purple"
       >
         <OpenCart quantity={cart?.totalQuantity} />
       </button>

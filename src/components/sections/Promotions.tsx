@@ -2,6 +2,7 @@
 
 // next
 import Image from 'next/image';
+import Link from 'next/link';
 
 // react-scroll-parallax
 import { Parallax, ParallaxProvider } from 'react-scroll-parallax';
@@ -9,40 +10,53 @@ import { Parallax, ParallaxProvider } from 'react-scroll-parallax';
 const Promotions = () => {
   return (
     <ParallaxProvider>
-      <div className="relative h-[570px] overflow-hidden sm:h-screen">
-        <h2 className="sr-only">Promotions</h2>
-        <Parallax speed={-50} className="relative hidden h-full w-full sm:block">
-          <Image
-            src="/images/promotions/winter.jpg"
-            alt="winter collection"
-            fill
-            sizes="(min-width: 768px) 100vw, 867px"
-            className="object-cover"
-          />
-        </Parallax>
-        <div className="relative block h-full w-full sm:hidden">
-          <Image
-            src="/images/promotions/winter.jpg"
-            alt="winter collection"
-            fill
-            sizes="(min-width: 768px) 100vw, 867px"
-            className="object-cover"
-          />
+      <section className="px-4 py-10 md:py-14">
+        <div className="relative mx-auto h-[520px] w-full max-w-[1200px] overflow-hidden rounded-[32px] sm:h-[560px] md:h-[620px]">
+          <h2 className="sr-only">Featured collection</h2>
+          <Parallax speed={-18} className="relative hidden h-full w-full sm:block">
+            <Image
+              src="/images/promotions/winter.jpg"
+              alt="Featured seasonal collection"
+              fill
+              sizes="(min-width: 1200px) 1200px, 100vw"
+              className="object-cover"
+              priority={false}
+            />
+          </Parallax>
+          <div className="relative block h-full w-full sm:hidden">
+            <Image
+              src="/images/promotions/winter.jpg"
+              alt="Featured seasonal collection"
+              fill
+              sizes="100vw"
+              className="object-cover"
+              priority={false}
+            />
+          </div>
+
+          <div className="absolute inset-0 bg-gradient-to-r from-[#2e2e38]/60 via-[#2e2e38]/35 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#2e2e38]/30 via-transparent to-transparent" />
+
+          <div className="absolute inset-y-0 left-0 flex max-w-[680px] flex-col items-start justify-center px-6 py-10 text-white sm:px-10 md:px-14">
+            <p className="mb-3 inline-flex rounded-full border border-white/30 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] backdrop-blur-sm">
+              Featured edit
+            </p>
+            <h3 className="font-lora text-[clamp(34px,5vw,62px)] font-semibold leading-[1.08]">
+              Stay Warm.
+              <span className="block">Stay Stylish.</span>
+            </h3>
+            <p className="mt-4 max-w-[480px] text-[15px] leading-relaxed text-white/90 sm:text-lg">
+              Layer up in cozy silhouettes and flattering fits. Discover seasonal picks that look polished and feel effortless.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <Link className="btn bg-white text-veryDarkPurple hover:border-white hover:bg-lightPurple hover:text-veryDarkPurple" href="/search">
+                Explore Collection
+              </Link>
+              <span className="text-sm text-white/85">Comfort-first styles for every day</span>
+            </div>
+          </div>
         </div>
-        <div className="absolute right-[5%] top-[50%] flex w-[65%] max-w-[610px] flex-col items-center justify-center gap-[16px] rounded-[16px] bg-white/30 p-[16px] text-center -translate-y-1/2 md:gap-[32px] md:p-[32px]">
-          <h3 className="font-lora text-[clamp(24px,14px_+_2vw,60px)] font-bold leading-[1.5] text-white drop-shadow-md">
-            Stay Warm,
-            <br />
-            Stay Stylish
-          </h3>
-          <p className="text-[clamp(18px,10px_+_2vw,32px)] font-semibold text-veryDarkPurple drop-shadow-md">
-            Stay cozy and fashionable this winter with our winter collection!
-          </p>
-          <a className="btn text-[clamp(16px,8px_+_2vw,22px)]" href="/search/winter-2024">
-            View Collection
-          </a>
-        </div>
-      </div>
+      </section>
     </ParallaxProvider>
   );
 };

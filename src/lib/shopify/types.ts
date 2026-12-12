@@ -145,13 +145,43 @@ export type ShopifyCartOperation = {
 };
 
 export type ShopifyCreateCartOperation = {
-  data: { cartCreate: { cart: ShopifyCart } };
+  data: {
+    cartCreate: {
+      cart: ShopifyCart;
+      warnings?: CartWarning[];
+    };
+  };
+  variables: {
+    buyerIdentity?: {
+      customerAccessToken?: string;
+    };
+  };
+};
+
+export type ShopifyCartBuyerIdentityUpdateOperation = {
+  data: {
+    cartBuyerIdentityUpdate: {
+      cart: ShopifyCart;
+    };
+  };
+  variables: {
+    cartId: string;
+    buyerIdentity: {
+      customerAccessToken?: string;
+    };
+  };
+};
+
+export type CartWarning = {
+  code: string;
+  message: string;
 };
 
 export type ShopifyAddToCartOperation = {
   data: {
     cartLinesAdd: {
       cart: ShopifyCart;
+      warnings?: CartWarning[];
     };
   };
   variables: {

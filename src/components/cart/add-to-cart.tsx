@@ -87,7 +87,14 @@ export function AddToCart({
   return (
     <form action={actionWithVariant}>
       <SubmitButton availableForSale={availableForSale} selectedVariantId={selectedVariantId} />
-      <p aria-live="polite" className="sr-only" role="status">
+      <p
+        aria-live="polite"
+        role="status"
+        className={clsx(
+          'mt-2 text-center text-sm font-semibold text-red-600',
+          !message && 'sr-only'
+        )}
+      >
         {message}
       </p>
     </form>

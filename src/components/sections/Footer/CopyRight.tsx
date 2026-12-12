@@ -1,7 +1,7 @@
 const CopyRight = () => {
   return (
     <p className="text-center text-darkPurple">
-      Copyright © 2023 Rashid Shamloo
+      Copyright &copy; 2026 Kashish
       <br />
       All Rights Reserved
     </p>

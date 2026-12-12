@@ -10,7 +10,21 @@ export const createUrl = (pathname: string, params: URLSearchParams | ReadonlyUR
 export const ensureStartsWith = (stringToCheck: string, startsWith: string) =>
   stringToCheck.startsWith(startsWith) ? stringToCheck : `${startsWith}${stringToCheck}`;
 
+// Demo mode is opt-in via env, and also the fallback when Shopify credentials
+// are not configured (so the site can be explored without a store).
+export const isDemoMode = (): boolean => {
+  if (process.env.DEMO_MODE === 'true' || process.env.NEXT_PUBLIC_DEMO_MODE === 'true') {
+    return true;
+  }
+
+  return !process.env.SHOPIFY_STORE_DOMAIN || !process.env.SHOPIFY_STOREFRONT_ACCESS_TOKEN;
+};
+
 export const validateEnvironmentVariables = () => {
+  if (isDemoMode()) {
+    return;
+  }
+
   const requiredEnvironmentVariables = ['SHOPIFY_STORE_DOMAIN', 'SHOPIFY_STOREFRONT_ACCESS_TOKEN'];
   const missingEnvironmentVariables = [] as string[];
 

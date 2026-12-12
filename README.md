@@ -12,6 +12,19 @@ Live Demo: [https://clothing-store.rashidshamloo.com/](https://clothing-store.ra
 >- Name on card: enter at least two words
 >- Security code: enter any three digits
 
+## Running Locally
+
+```bash
+npm ci
+npm run dev
+```
+
+Then open [http://localhost:3000](http://localhost:3000).
+
+With no Shopify credentials configured, the app automatically uses a built-in demo catalogue (products, collections, menu and pages), so the whole UI renders without a store. Add `SHOPIFY_STORE_DOMAIN` and `SHOPIFY_STOREFRONT_ACCESS_TOKEN` to `.env.local` to load real Shopify data, or set `DEMO_MODE=true` to force the demo catalogue even when credentials are present.
+
+> On Windows, `npm ci` can fail while installing the `@vercel/git-hooks` pre-commit hook (symlink permissions). Use `npm ci --ignore-scripts` there; it does not affect the app.
+
 ## Responsive Design
 
 I designed a responsive layout for mobile and desktop using Figma and implemented the design using TypeScript, React.js/Next.js, and Tailwind CSS, ensuring it works properly on different screen sizes.
@@ -21,6 +34,24 @@ Design: [Behance](https://www.behance.net/gallery/185094947/Clothing-Store-E-Com
 ## Shopify Integration
 
 I used Shopify for the back end by setting it up to run in the headless mode. product images and information, pages, menus, etc. are all configured and stored on the Shopify platform and retrieved and displayed on the front end using React.js/Next.js.
+
+## Customer Accounts
+
+Sign-in is passwordless. Customers enter their email, Shopify emails a one-time code, and they return to `/account` where their order history is loaded from the **Shopify Customer Account API**. There is no password, registration form, or forgot-password flow to maintain.
+
+To enable it:
+
+1. Install the **Headless** (or Hydrogen) sales channel in Shopify.
+2. Open the storefront's **Customer Account API** settings and create a **Public** client.
+3. Register `https://your-domain/account/callback` as a **Callback URL** (Shopify does not allow `localhost` or `http://`; use an HTTPS tunnel for local testing).
+4. Optionally register `https://your-domain/` as the **Logout URL**.
+5. Add the client ID to your environment:
+
+```bash
+SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_ID=your-client-id
+```
+
+The app discovers Shopify's authorization, token, and GraphQL endpoints automatically. If you deploy to more than one domain (for example Vercel previews), either register each callback URL or set `SHOPIFY_CUSTOMER_ACCOUNT_REDIRECT_URI` to the canonical callback.
 
 ## GraphQL API
 

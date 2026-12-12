@@ -1,14 +1,30 @@
 import { HIDDEN_PRODUCT_TAG, SHOPIFY_GRAPHQL_API_ENDPOINT, TAGS } from '@/lib/constants';
 import { isShopifyError } from '@/lib/type-guards';
-import { ensureStartsWith } from '@/lib/utils';
+import { ensureStartsWith, isDemoMode } from '@/lib/utils';
 import { revalidateTag } from 'next/cache';
 import { headers } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  demoAddToCart,
+  demoCreateCart,
+  demoGetCart,
+  demoGetCollection,
+  demoGetCollectionProducts,
+  demoGetCollections,
+  demoGetPage,
+  demoGetPages,
+  demoGetProduct,
+  demoGetProductRecommendations,
+  demoGetProducts,
+  demoRemoveFromCart,
+  demoUpdateCart
+} from './demo';
+import {
   addToCartMutation,
   createCartMutation,
   editCartItemsMutation,
-  removeFromCartMutation
+  removeFromCartMutation,
+  updateCartBuyerIdentityMutation
 } from './mutations/cart';
 import { getCartQuery } from './queries/cart';
 import {
@@ -16,7 +32,6 @@ import {
   getCollectionQuery,
   getCollectionsQuery
 } from './queries/collection';
-import { getMenuQuery } from './queries/menu';
 import { getPageQuery, getPagesQuery } from './queries/page';
 import {
   getProductQuery,
@@ -38,8 +53,8 @@ import {
   ShopifyCollectionOperation,
   ShopifyCollectionProductsOperation,
   ShopifyCollectionsOperation,
+  ShopifyCartBuyerIdentityUpdateOperation,
   ShopifyCreateCartOperation,
-  ShopifyMenuOperation,
   ShopifyPageOperation,
   ShopifyPagesOperation,
   ShopifyProduct,
@@ -58,20 +73,44 @@ const key = process.env.SHOPIFY_STOREFRONT_ACCESS_TOKEN!;
 
 type ExtractVariables<T> = T extends { variables: object } ? T['variables'] : never;
 
+// Shopify needs the buyer's IP address on server-side requests to keep the
+// logged-in checkout experience when a customer token is attached to a cart.
+function getBuyerIPHeaders(): HeadersInit | undefined {
+  try {
+    const requestHeaders = headers();
+    const forwardedFor = requestHeaders.get('x-forwarded-for');
+    const ip = forwardedFor?.split(',')[0]?.trim() || requestHeaders.get('x-real-ip') || undefined;
+
+    return ip ? { 'Shopify-Storefront-Buyer-IP': ip } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// Tagged data requests are revalidated automatically so content added in Shopify
+// (new collections/products) shows up without waiting for a webhook.
+const DEFAULT_REVALIDATE = 60;
+
 export async function shopifyFetch<T>({
   cache = 'force-cache',
   headers,
   query,
+  revalidate = DEFAULT_REVALIDATE,
   tags,
   variables
 }: {
   cache?: RequestCache;
   headers?: HeadersInit;
   query: string;
+  revalidate?: number | false;
   tags?: string[];
   variables?: ExtractVariables<T>;
 }): Promise<{ status: number; body: T } | never> {
   try {
+    // Carts/mutations explicitly use `no-store`; everything tagged gets a
+    // time-based revalidation in addition to the tag for webhook support.
+    const nextOptions = tags && cache !== 'no-store' ? { tags, revalidate } : undefined;
+
     const result = await fetch(endpoint, {
       method: 'POST',
       headers: {
@@ -83,8 +122,7 @@ export async function shopifyFetch<T>({
         ...(query && { query }),
         ...(variables && { variables })
       }),
-      cache,
-      ...(tags && { next: { tags } })
+      ...(nextOptions ? { next: nextOptions } : { cache })
     });
 
     const body = await result.json();
@@ -122,13 +160,15 @@ const reshapeCart = (cart: ShopifyCart): Cart => {
   if (!cart.cost?.totalTaxAmount) {
     cart.cost.totalTaxAmount = {
       amount: '0.0',
-      currencyCode: 'USD'
+      currencyCode: 'INR'
     };
   }
 
   return {
     ...cart,
-    lines: removeEdgesAndNodes(cart.lines)
+    // Shopify keeps "phantom" lines with quantity 0 when a product is sold out.
+    // Hide them so an unavailable item doesn't show as 0 items / 0 rupees.
+    lines: removeEdgesAndNodes(cart.lines).filter((line) => line.quantity > 0)
   };
 };
 
@@ -142,6 +182,20 @@ const reshapeCollection = (collection: ShopifyCollection): Collection | undefine
     path: `/search/${collection.handle}`
   };
 };
+
+// Shopify exposes the virtual `all` collection on the storefront but not through
+// `collection(handle: "all")`, so we provide it ourselves.
+const getAllCollection = (): Collection => ({
+  handle: '',
+  title: 'All',
+  description: 'All products',
+  seo: {
+    title: 'All',
+    description: 'All products'
+  },
+  path: '/search',
+  updatedAt: new Date().toISOString()
+});
 
 const reshapeCollections = (collections: ShopifyCollection[]) => {
   const reshapedCollections = [];
@@ -201,19 +255,68 @@ const reshapeProducts = (products: ShopifyProduct[]) => {
   return reshapedProducts;
 };
 
-export async function createCart(): Promise<Cart> {
+export async function createCart(customerAccessToken?: string): Promise<Cart> {
+  if (isDemoMode()) {
+    return demoCreateCart();
+  }
+
   const res = await shopifyFetch<ShopifyCreateCartOperation>({
     query: createCartMutation,
+    headers: customerAccessToken ? getBuyerIPHeaders() : undefined,
+    variables: {
+      buyerIdentity: customerAccessToken ? { customerAccessToken } : undefined
+    },
     cache: 'no-store'
   });
 
   return reshapeCart(res.body.data.cartCreate.cart);
 }
 
+export async function updateCartBuyerIdentity(
+  cartId: string,
+  customerAccessToken: string
+): Promise<Cart> {
+  if (isDemoMode()) {
+    const cart = await demoGetCart(cartId);
+    return cart || demoCreateCart();
+  }
+
+  const res = await shopifyFetch<ShopifyCartBuyerIdentityUpdateOperation>({
+    query: updateCartBuyerIdentityMutation,
+    headers: getBuyerIPHeaders(),
+    variables: {
+      cartId,
+      buyerIdentity: { customerAccessToken }
+    },
+    cache: 'no-store'
+  });
+
+  return reshapeCart(res.body.data.cartBuyerIdentityUpdate.cart);
+}
+
+export async function clearCartBuyerIdentity(cartId: string): Promise<void> {
+  if (isDemoMode()) {
+    return;
+  }
+
+  await shopifyFetch<ShopifyCartBuyerIdentityUpdateOperation>({
+    query: updateCartBuyerIdentityMutation,
+    variables: {
+      cartId,
+      buyerIdentity: {}
+    },
+    cache: 'no-store'
+  });
+}
+
 export async function addToCart(
   cartId: string,
   lines: { merchandiseId: string; quantity: number }[]
 ): Promise<Cart> {
+  if (isDemoMode()) {
+    return demoAddToCart(cartId, lines);
+  }
+
   const res = await shopifyFetch<ShopifyAddToCartOperation>({
     query: addToCartMutation,
     variables: {
@@ -222,10 +325,24 @@ export async function addToCart(
     },
     cache: 'no-store'
   });
+
+  const warnings = res.body.data.cartLinesAdd.warnings ?? [];
+  const outOfStock = warnings.find((warning) => warning.code === 'MERCHANDISE_OUT_OF_STOCK');
+
+  if (outOfStock) {
+    // Shopify still returns the cart, but the line is added with a quantity of 0.
+    // Surface the reason instead of silently showing an empty cart.
+    throw new Error(outOfStock.message);
+  }
+
   return reshapeCart(res.body.data.cartLinesAdd.cart);
 }
 
 export async function removeFromCart(cartId: string, lineIds: string[]): Promise<Cart> {
+  if (isDemoMode()) {
+    return demoRemoveFromCart(cartId, lineIds);
+  }
+
   const res = await shopifyFetch<ShopifyRemoveFromCartOperation>({
     query: removeFromCartMutation,
     variables: {
@@ -242,6 +359,10 @@ export async function updateCart(
   cartId: string,
   lines: { id: string; merchandiseId: string; quantity: number }[]
 ): Promise<Cart> {
+  if (isDemoMode()) {
+    return demoUpdateCart(cartId, lines);
+  }
+
   const res = await shopifyFetch<ShopifyUpdateCartOperation>({
     query: editCartItemsMutation,
     variables: {
@@ -255,6 +376,10 @@ export async function updateCart(
 }
 
 export async function getCart(cartId: string): Promise<Cart | undefined> {
+  if (isDemoMode()) {
+    return demoGetCart(cartId);
+  }
+
   const res = await shopifyFetch<ShopifyCartOperation>({
     query: getCartQuery,
     variables: { cartId },
@@ -271,6 +396,14 @@ export async function getCart(cartId: string): Promise<Cart | undefined> {
 }
 
 export async function getCollection(handle: string): Promise<Collection | undefined> {
+  if (handle === '' || handle === 'all') {
+    return getAllCollection();
+  }
+
+  if (isDemoMode()) {
+    return demoGetCollection(handle);
+  }
+
   const res = await shopifyFetch<ShopifyCollectionOperation>({
     query: getCollectionQuery,
     tags: [TAGS.collections],
@@ -293,6 +426,14 @@ export async function getCollectionProducts({
   sortKey?: string;
   first?: number;
 }): Promise<Product[]> {
+  if (collection === '' || collection === 'all') {
+    return getProducts({ reverse, sortKey, first });
+  }
+
+  if (isDemoMode()) {
+    return demoGetCollectionProducts({ collection, reverse, sortKey, first });
+  }
+
   const res = await shopifyFetch<ShopifyCollectionProductsOperation>({
     query: getCollectionProductsQuery,
     tags: [TAGS.collections, TAGS.products],
@@ -313,23 +454,17 @@ export async function getCollectionProducts({
 }
 
 export async function getCollections(): Promise<Collection[]> {
+  if (isDemoMode()) {
+    return demoGetCollections();
+  }
+
   const res = await shopifyFetch<ShopifyCollectionsOperation>({
     query: getCollectionsQuery,
     tags: [TAGS.collections]
   });
   const shopifyCollections = removeEdgesAndNodes(res.body?.data?.collections);
   const collections = [
-    {
-      handle: '',
-      title: 'All',
-      description: 'All products',
-      seo: {
-        title: 'All',
-        description: 'All products'
-      },
-      path: '/search',
-      updatedAt: new Date().toISOString()
-    },
+    getAllCollection(),
     // Filter out the `hidden` collections.
     // Collections that start with `hidden-*` need to be hidden on the search page.
     ...reshapeCollections(shopifyCollections).filter(
@@ -341,32 +476,35 @@ export async function getCollections(): Promise<Collection[]> {
 }
 
 export async function getMenu(handle: string): Promise<Menu[]> {
-  const res = await shopifyFetch<ShopifyMenuOperation>({
-    query: getMenuQuery,
-    tags: [TAGS.collections],
-    variables: {
-      handle
-    }
-  });
+  if (handle !== 'main-menu') {
+    return [];
+  }
 
-  return (
-    res.body?.data?.menu?.items.map(
-      (item: { title: string; url: string; items: { title: string; url: string }[] }) => ({
-        title: item.title,
-        path: item.url.replace(domain, '').replace('/collections', '/search').replace('/pages', ''),
-        items: item.items.map((item) => ({
-          title: item.title,
-          path: item.url
-            .replace(domain, '')
-            .replace('/collections', '/search')
-            .replace('/pages', '')
-        }))
-      })
-    ) || []
-  );
+  // The header should stay simple: only `Home` and `Catalog` are top-level
+  // items. Every storefront collection is listed inside the `Catalog` dropdown
+  // so newly created Shopify collections show up automatically.
+  const collections = await getCollections();
+  const catalogItems: Menu[] = collections
+    // `frontpage` is Shopify's default "Home page" collection and the virtual
+    // `all` collection is already represented by the Catalog link itself.
+    .filter((collection) => collection.handle && collection.handle !== 'frontpage')
+    .map((collection) => ({
+      title: collection.title,
+      path: collection.path,
+      items: []
+    }));
+
+  return [
+    { title: 'Home', path: '/', items: [] },
+    { title: 'Catalog', path: '/search', items: catalogItems }
+  ];
 }
 
-export async function getPage(handle: string): Promise<Page> {
+export async function getPage(handle: string): Promise<Page | undefined> {
+  if (isDemoMode()) {
+    return demoGetPage(handle);
+  }
+
   const res = await shopifyFetch<ShopifyPageOperation>({
     query: getPageQuery,
     variables: { handle }
@@ -376,6 +514,10 @@ export async function getPage(handle: string): Promise<Page> {
 }
 
 export async function getPages(): Promise<Page[]> {
+  if (isDemoMode()) {
+    return demoGetPages();
+  }
+
   const res = await shopifyFetch<ShopifyPagesOperation>({
     query: getPagesQuery
   });
@@ -384,6 +526,10 @@ export async function getPages(): Promise<Page[]> {
 }
 
 export async function getProduct(handle: string): Promise<Product | undefined> {
+  if (isDemoMode()) {
+    return demoGetProduct(handle);
+  }
+
   const res = await shopifyFetch<ShopifyProductOperation>({
     query: getProductQuery,
     tags: [TAGS.products],
@@ -396,6 +542,10 @@ export async function getProduct(handle: string): Promise<Product | undefined> {
 }
 
 export async function getProductRecommendations(productId: string, first = 3): Promise<Product[]> {
+  if (isDemoMode()) {
+    return demoGetProductRecommendations(productId, first);
+  }
+
   const res = await shopifyFetch<ShopifyProductRecommendationsOperation>({
     query: getProductRecommendationsQuery,
     tags: [TAGS.products],
@@ -418,6 +568,10 @@ export async function getProducts({
   sortKey?: string;
   first?: number;
 }): Promise<Product[]> {
+  if (isDemoMode()) {
+    return demoGetProducts({ query, reverse, sortKey, first });
+  }
+
   const res = await shopifyFetch<ShopifyProductsOperation>({
     query: getProductsQuery,
     tags: [TAGS.products],

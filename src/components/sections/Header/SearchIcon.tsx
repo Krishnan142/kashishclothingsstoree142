@@ -28,10 +28,11 @@ const SearchIcon = () => {
     <>
       <button
         title="search"
+        aria-label="Search"
         onClick={() => setIsSearchVisible(!isSearchVisible)}
-        className="header-link hidden md:block [&>*]:transition-all [&>*]:duration-300 hover:[&>*]:opacity-50"
+        className="hidden h-10 w-10 items-center justify-center text-darkPurple transition-colors duration-300 hover:text-purple md:inline-flex"
       >
-        <Image src="/images/magnifier.png" width="36" height="36" alt="search" />
+        <Image src="/images/magnifier.png" width="28" height="28" alt="" aria-hidden="true" />
       </button>
       <AnimatePresence>
         {isSearchVisible && (

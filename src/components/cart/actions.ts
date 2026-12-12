@@ -1,6 +1,7 @@
 'use server';
 
 import { TAGS } from '@/lib/constants';
+import { getFreshCustomerAccountAccessToken } from '@/lib/customer-account/session';
 import { addToCart, createCart, getCart, removeFromCart, updateCart } from '@/lib/shopify';
 import { revalidateTag } from 'next/cache';
 import { cookies } from 'next/headers';
@@ -14,7 +15,9 @@ export async function addItem(prevState: any, selectedVariantId: string | undefi
   }
 
   if (!cartId || !cart) {
-    cart = await createCart();
+    // Passing the customer token links the checkout (and resulting order) to
+    // the signed-in customer so it appears in their order history.
+    cart = await createCart(await getFreshCustomerAccountAccessToken());
     cartId = cart.id;
     cookies().set('cartId', cartId);
   }
@@ -27,6 +30,10 @@ export async function addItem(prevState: any, selectedVariantId: string | undefi
     await addToCart(cartId, [{ merchandiseId: selectedVariantId, quantity: 1 }]);
     revalidateTag(TAGS.cart);
   } catch (e) {
+    if (e instanceof Error && e.message) {
+      return e.message;
+    }
+
     return 'Error adding item to cart';
   }
 }

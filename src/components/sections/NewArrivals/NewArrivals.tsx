@@ -1,6 +1,9 @@
 // shopify
 import { getProducts } from '@/lib/shopify';
 
+// next
+import Link from 'next/link';
+
 // components
 import ProductList from './ProductList';
 
@@ -13,9 +16,9 @@ const NewArrivals = async () => {
           New Arrivals
         </h2>
         <ProductList products={products} />
-        <a href="/search/all-products" className="btn text-[clamp(18px,10px_+_2vw,22px)]">
+        <Link href="/search" className="btn text-[clamp(18px,10px_+_2vw,22px)]">
           View More
-        </a>
+        </Link>
       </div>
     </section>
   );

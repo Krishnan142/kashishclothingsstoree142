@@ -1,17 +1,33 @@
 const AboutUs = () => {
   return (
-    <section className="flex items-center justify-center border-t-[1px] border-purple bg-lightPurple py-[48px] md:py-[64px]">
-      <h2 className="sr-only">About us</h2>
-      <div className="flex max-w-[95%] flex-col items-center justify-center gap-[32px] text-center md:max-w-[700px]">
-        <h3 className="font-lora text-[clamp(28px,18px_+_2vw,40px)] font-semibold text-veryDarkPurple">
-          Perfect blend of Japanese and Western fashion
+    <section className="relative overflow-hidden border-t border-lightPurple bg-gradient-to-b from-lightPurple/60 to-white py-14 md:py-20">
+      <div className="pointer-events-none absolute left-0 top-0 h-40 w-40 rounded-full bg-purple/10 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-0 right-0 h-48 w-48 rounded-full bg-lightPurple blur-3xl" />
+      <h2 className="sr-only">About Kashish</h2>
+      <div className="relative mx-auto flex max-w-[95%] flex-col items-center justify-center gap-6 text-center md:max-w-[760px]">
+        <p className="text-sm font-semibold uppercase tracking-[0.22em] text-purple">About Kashish</p>
+        <h3 className="font-lora text-[clamp(30px,20px+2vw,46px)] font-semibold leading-tight text-veryDarkPurple">
+          Made for everyday confidence
         </h3>
-        <p className="max-w-[90%] font-lora text-[clamp(20px,14px_+_2vw,24px)] font-medium leading-relaxed text-darkPurple md:max-w-none md:leading-normal">
-          We strive to create pieces that are both unique and timeless and take pride in offering
-          high-quality clothing that is both comfortable and stylish.
+        <p className="max-w-[680px] text-[16px] leading-relaxed text-darkPurple md:text-[20px]">
+          Kashish brings you thoughtfully chosen kurtis and pants that blend comfort with effortless style. Designed for women who love looking put-together every day, and versatile enough for everyone who values quality.
         </p>
-        <a href="/about-us" className="btn-very-dark mt-2 text-[clamp(18px,10px_+_2vw,22px)]">
-          About Us
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm font-medium text-darkPurple/90">
+          <span className="flex items-center gap-2">
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-purple" />
+            Quality-first picks
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-purple" />
+            Comfort you can feel
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-purple" />
+            Style for real life
+          </span>
+        </div>
+        <a href="/about-us" className="btn-very-dark mt-4 text-[16px] md:text-[18px]">
+          Our Story
         </a>
       </div>
     </section>
