@@ -10,16 +10,9 @@ import { getCollections } from '@/lib/shopify';
 
 // components
 import HomeVideo from '@/components/sections/HomeVideo';
-import TrustBar from '@/components/sections/TrustBar';
-import CategorySpotlight from '@/components/sections/CategorySpotlight';
-import StylePromise from '@/components/sections/StylePromise';
-const Discounts = dynamic(() => import('@/components/sections/Discounts'), {
-  loading
-});
+import Discounts from '@/components/sections/Discounts';
+import HomePolicyLinks from '@/components/sections/HomePolicyLinks';
 const BestSellers = dynamic(() => import('@/components/sections/BestSellers'), {
-  loading
-});
-const Promotions = dynamic(() => import('@/components/sections/Promotions'), {
   loading
 });
 const NewArrivals = dynamic(() => import('@/components/sections/NewArrivals/NewArrivals'), {
@@ -68,14 +61,11 @@ export default async function HomePage() {
   return (
     <>
       <HomeVideo />
-      <TrustBar />
-      <CategorySpotlight collections={collections} />
       <Discounts />
       <BestSellers collections={collections} />
-      <StylePromise />
-      <Promotions />
       <NewArrivals />
       <AboutUs />
+      <HomePolicyLinks />
     </>
   );
 }
