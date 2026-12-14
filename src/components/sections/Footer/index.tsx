@@ -11,7 +11,7 @@ const Footer = () => {
       <div className="mx-auto w-full max-w-[1440px] px-4 py-10 md:px-10 md:py-14">
         <div className="mb-10 flex flex-col items-start justify-between gap-6 rounded-2xl border border-lightPurple/70 bg-veryLightPurple/40 px-6 py-6 md:flex-row md:items-center">
           <div>
-            <p className="font-lora text-2xl font-semibold text-veryDarkPurple">Kashish</p>
+            <p className="font-lora text-2xl font-semibold text-veryDarkPurple">Fional</p>
             <p className="mt-1 text-sm text-darkPurple">Effortless style for everyday confidence.</p>
           </div>
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-darkPurple">

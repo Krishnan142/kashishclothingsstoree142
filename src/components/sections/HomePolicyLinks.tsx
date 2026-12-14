@@ -4,7 +4,7 @@ const links = [
   {
     href: '/about-us',
     title: 'About Us',
-    description: 'Learn more about Kashish and our story.'
+    description: 'Learn more about Fional and our story.'
   },
   {
     href: '/terms-and-conditions',

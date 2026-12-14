@@ -60,7 +60,7 @@ export function SubmitButton({ children }: { children: React.ReactNode }) {
       aria-disabled={pending}
       className="btn-dark w-full disabled:cursor-not-allowed disabled:opacity-60"
     >
-      {pending ? 'Please wait…' : children}
+      {pending ? 'Please wait...' : children}
     </button>
   );
 }

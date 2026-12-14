@@ -15,9 +15,12 @@ import {
   getCustomerAccountSession,
   isSecureOrigin,
   oauthCookieOptions,
+  requireCustomerAccountAccessToken,
   safeReturnPath
 } from '@/lib/customer-account/session';
+import { CustomerAccountAuthError, updateCustomerAccount } from '@/lib/customer-account/graphql';
 import { clearCartBuyerIdentity } from '@/lib/shopify';
+import { revalidatePath } from 'next/cache';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
@@ -109,4 +112,42 @@ export async function logoutAction(): Promise<void> {
   }
 
   redirect('/');
+}
+
+export type ProfileActionState = { ok: boolean; message: string } | null;
+
+export async function updateProfileAction(
+  _prevState: ProfileActionState,
+  formData: FormData
+): Promise<ProfileActionState> {
+  const accessToken = requireCustomerAccountAccessToken('/account');
+
+  const firstName = String(formData.get('firstName') || '').trim();
+  const lastName = String(formData.get('lastName') || '').trim();
+
+  try {
+    const result = await updateCustomerAccount(accessToken, { firstName, lastName });
+
+    if (result.userErrors?.length) {
+      return {
+        ok: false,
+        message: result.userErrors[0]?.message || 'Could not update your profile.'
+      };
+    }
+
+    revalidatePath('/account');
+    return { ok: true, message: 'Profile updated.' };
+  } catch (error) {
+    if (error instanceof CustomerAccountAuthError) {
+      redirect('/account/login?error=session-expired');
+    }
+
+    const digest = (error as { digest?: string })?.digest;
+    if (typeof digest === 'string' && digest.startsWith('NEXT_REDIRECT')) {
+      throw error;
+    }
+
+    console.error('Could not update customer profile', error);
+    return { ok: false, message: 'Could not update your profile. Please try again.' };
+  }
 }

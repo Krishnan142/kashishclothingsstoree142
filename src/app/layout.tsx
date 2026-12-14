@@ -24,7 +24,8 @@ import '@/styles/globals.css';
 import { lora, quicksand } from '@/fonts/fonts';
 
 // metadata
-const { TWITTER_CREATOR, TWITTER_SITE, SITE_NAME } = process.env;
+const { TWITTER_CREATOR, TWITTER_SITE } = process.env;
+const SITE_NAME = process.env.SITE_NAME || 'Fional';
 const baseUrl = process.env.NEXT_PUBLIC_VERCEL_URL
   ? 'https://clothing-store.rashidshamloo.com'
   : 'http://localhost:3000';
@@ -34,7 +35,7 @@ const twitterSite = TWITTER_SITE ? ensureStartsWith(TWITTER_SITE, 'https://') : 
 export const metadata = {
   metadataBase: new URL(baseUrl),
   title: {
-    default: SITE_NAME!,
+    default: SITE_NAME,
     template: `%s | ${SITE_NAME}`
   },
   robots: {

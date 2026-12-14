@@ -18,6 +18,7 @@ import {
   getPaymentStatus
 } from '@/lib/orders';
 import LogoutButton from './logout-button';
+import ProfileForm from './profile-form';
 
 export const metadata: Metadata = {
   title: 'My Account'
@@ -59,6 +60,16 @@ export default async function AccountPage() {
           {email ? <p className="mt-1 text-darkPurple">{email}</p> : null}
         </div>
         <LogoutButton />
+      </div>
+
+      <div className="mt-10">
+        <h2 className="font-lora text-2xl font-bold text-darkPurple">Profile details</h2>
+        <p className="mt-2 text-sm text-darkPurple">Update the name on your account.</p>
+        <ProfileForm
+          firstName={customer.firstName || ''}
+          lastName={customer.lastName || ''}
+          email={email || undefined}
+        />
       </div>
 
       <div className="mt-10">

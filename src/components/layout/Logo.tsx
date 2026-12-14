@@ -8,14 +8,14 @@ const Logo = ({ size, className }: { size: 'sm' | 'lg'; className?: string }) =>
   return (
     <Image
       src="/images/logo.png"
-      width="594"
-      height="206"
-      sizes={size === 'sm' ? '150px' : '288px'}
+      width="1024"
+      height="1024"
+      sizes={size === 'sm' ? '220px' : '360px'}
       className={clsx('w-auto max-w-none', className, {
-        'h-[40px] xl:h-[52px]': size === 'sm',
-        'h-[64px] md:h-[100px]': size === 'lg'
+        'h-[56px] md:h-[64px] xl:h-[76px]': size === 'sm',
+        'h-[96px] md:h-[140px]': size === 'lg'
       })}
-      alt="logo"
+      alt="Fional logo"
       priority
     />
   );

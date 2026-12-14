@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Return Policy',
-  description: 'Return and exchange policy for Kashish.'
+  description: 'Return and exchange policy for Fional.'
 };
 
 export default function ReturnPolicyPage() {
@@ -13,7 +13,7 @@ export default function ReturnPolicyPage() {
       </h1>
       <div className="space-y-6 text-[17px] leading-relaxed text-purple">
         <p>
-          We want you to love your purchase from Kashish. If something isn&apos;t right, we&apos;re here
+          We want you to love your purchase from Fional. If something isn&apos;t right, we&apos;re here
           to help with a simple and fair return process.
         </p>
 

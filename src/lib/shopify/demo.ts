@@ -307,11 +307,11 @@ export const demoPages: Page[] = [
     id: 'gid://shopify/Page/1',
     title: 'About us',
     handle: 'about-us',
-    body: '<p>Kashish is your destination for stylish kurtis and comfortable pants. We focus on quality fabrics, flattering fits, and everyday elegance.</p><p>Explore our latest collections and find pieces that feel as good as they look.</p>',
-    bodySummary: 'About Kashish clothing store.',
+    body: '<p>Fional is your destination for stylish kurtis and comfortable pants. We focus on quality fabrics, flattering fits, and everyday elegance.</p><p>Explore our latest collections and find pieces that feel as good as they look.</p>',
+    bodySummary: 'About Fional clothing store.',
     seo: {
       title: 'About us',
-      description: 'About Kashish clothing store.'
+      description: 'About Fional clothing store.'
     },
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z'

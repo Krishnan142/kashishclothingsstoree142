@@ -137,6 +137,26 @@ const orderQuery = /* GraphQL */ `
   ${orderFragment}
 `;
 
+const customerUpdateMutation = /* GraphQL */ `
+  mutation CustomerUpdate($input: CustomerUpdateInput!) {
+    customerUpdate(input: $input) {
+      customer {
+        id
+        displayName
+        firstName
+        lastName
+        emailAddress {
+          emailAddress
+        }
+      }
+      userErrors {
+        field
+        message
+      }
+    }
+  }
+`;
+
 type GraphQLError = {
   message: string;
   extensions?: { code?: string };
@@ -228,4 +248,28 @@ export async function getCustomerAccountOrder(
   );
 
   return data.order;
+}
+
+export type CustomerUpdateResult = {
+  customer: {
+    id: string;
+    displayName: string;
+    firstName: string | null;
+    lastName: string | null;
+    emailAddress: { emailAddress: string | null } | null;
+  } | null;
+  userErrors: { field?: string[] | null; message: string }[];
+};
+
+export async function updateCustomerAccount(
+  accessToken: string,
+  input: { firstName?: string; lastName?: string }
+): Promise<CustomerUpdateResult> {
+  const data = await customerAccountFetch<{ customerUpdate: CustomerUpdateResult }>(
+    accessToken,
+    customerUpdateMutation,
+    { input }
+  );
+
+  return data.customerUpdate;
 }

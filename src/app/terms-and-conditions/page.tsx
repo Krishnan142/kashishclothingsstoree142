@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Terms & Conditions',
-  description: 'Terms and conditions for shopping with Kashish.'
+  description: 'Terms and conditions for shopping with Fional.'
 };
 
 export default function TermsPage() {
@@ -13,7 +13,7 @@ export default function TermsPage() {
       </h1>
       <div className="space-y-6 text-[17px] leading-relaxed text-purple">
         <p>
-          Welcome to Kashish. By accessing or using our website, you agree to the terms below.
+          Welcome to Fional. By accessing or using our website, you agree to the terms below.
           Please read them carefully before placing an order.
         </p>
 

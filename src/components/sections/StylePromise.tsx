@@ -62,7 +62,7 @@ export default function StylePromise() {
         </div>
 
         <div className="order-1 md:order-2">
-          <p className="mb-2 text-sm font-semibold uppercase tracking-[0.22em] text-purple">The Kashish promise</p>
+          <p className="mb-2 text-sm font-semibold uppercase tracking-[0.22em] text-purple">The Fional promise</p>
           <h2 className="font-lora text-[clamp(30px,22px+2vw,46px)] leading-tight text-veryDarkPurple">
             Style that feels as good as it looks
           </h2>

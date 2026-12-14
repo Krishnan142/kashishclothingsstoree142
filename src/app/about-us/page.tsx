@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'About Us',
-  description: 'Learn about Kashish - everyday elegance in kurtis and pants.'
+  description: 'Learn about Fional - everyday elegance in kurtis and pants.'
 };
 
 export default function AboutUsPage() {
@@ -13,7 +13,7 @@ export default function AboutUsPage() {
       </h1>
       <div className="space-y-6 text-[18px] leading-relaxed text-purple">
         <p>
-          <span className="font-semibold text-darkPurple">Kashish</span> is built around a simple idea:
+          <span className="font-semibold text-darkPurple">Fional</span> is built around a simple idea:
           everyday clothing should feel comfortable, look beautiful, and make you feel confident.
         </p>
         <p>
@@ -23,7 +23,7 @@ export default function AboutUsPage() {
         </p>
         <p>
           Every collection is chosen with care so you get style without the stress. Whether you love
-          minimal looks or statement colors, Kashish is here to help you feel your best, every day.
+          minimal looks or statement colors, Fional is here to help you feel your best, every day.
         </p>
         <div className="rounded-[16px] border border-lightPurple bg-[#fbf9fd] p-6">
           <h2 className="font-lora text-2xl font-semibold text-darkPurple">What we stand for</h2>
